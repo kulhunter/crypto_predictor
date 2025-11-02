@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador Multi-Cripto - Señales de Trading</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bitcoin: #f7931a;
+            --ethereum: #627eea;
+            --xrp: #00aae4;
+            --ada: #0033ad;
+            --solana: #00ffbd;
+            --avax: #e84142;
+            --secondary: #1e2026;
+            --accent: #2b3139;
+            --text: #eaecef;
+            --success: #0ecb81;
+            --danger: #f6465d;
+            --warning: #f0b90b;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--secondary);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: var(--text);
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: var(--text);
+            opacity: 0.8;
+            font-size: 1.2rem;
+        }
+        
+        .crypto-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background-color: var(--accent);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+            border-top: 4px solid;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card.bitcoin {
+            border-top-color: var(--bitcoin);
+        }
+        
+        .card.ethereum {
+            border-top-color: var(--ethereum);
+        }
+        
+        .card.xrp {
+            border-top-color: var(--xrp);
+        }
+        
+        .card.ada {
+            border-top-color: var(--ada);
+        }
+        
+        .card.solana {
+            border-top-color: var(--solana);
+        }
+        
+        .card.avax {
+            border-top-color: var(--avax);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+        
+        .crypto-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .bitcoin .crypto-icon { background: var(--bitcoin); }
+        .ethereum .crypto-icon { background: var(--ethereum); }
+        .xrp .crypto-icon { background: var(--xrp); }
+        .ada .crypto-icon { background: var(--ada); }
+        .solana .crypto-icon { background: var(--solana); }
+        .avax .crypto-icon { background: var(--avax); }
+        
+        .crypto-name {
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+        
+        .crypto-symbol {
+            opacity: 0.7;
+            font-size: 1rem;
+        }
+        
+        .price-display {
+            font-size: 2.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .price-up {
+            color: var(--success);
+        }
+        
+        .price-down {
+            color: var(--danger);
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 12px;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .signal-box {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+            border: 2px solid;
+            animation: pulse 3s infinite;
+        }
+        
+        .buy-signal {
+            background-color: rgba(14, 203, 129, 0.15);
+            border-color: var(--success);
+            color: var(--success);
+        }
+        
+        .sell-signal {
+            background-color: rgba(246, 70, 93, 0.15);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+        
+        .hold-signal {
+            background-color: rgba(240, 185, 11, 0.15);
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        
+        .signal-message {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+        }
+        
+        .signal-details {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .recommendation-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .high-risk { background: var(--danger); color: white; }
+        .medium-risk { background: var(--warning); color: black; }
+        .low-risk { background: var(--success); color: white; }
+        
+        .market-cap {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            text-align: center;
+            margin-top: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex: 1;
+            font-size: 1rem;
+        }
+        
+        .btn-buy {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-sell {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .status-bar {
+            background: var(--accent);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: blink 2s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        
+        .disclaimer {
+            background-color: rgba(240, 185, 11, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--accent);
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .last-update {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-coins"></i> Analizador Multi-Cripto</h1>
+            <p class="subtitle">Señales de trading en tiempo real - 6 criptomonedas principales</p>
+        </header>
+        
+        <div class="status-bar">
+            <div class="status-indicator"></div>
+            <span id="connection-status">Conectando a datos en tiempo real...</span>
+            <span id="last-update"></span>
+        </div>
+        
+        <div class="crypto-grid">
+            <!-- Bitcoin -->
+            <div class="card bitcoin">
+                <div class="card-header">
+                    <div class="crypto-icon">₿</div>
+                    <div>
+                        <div class="crypto-name">Bitcoin</div>
+                        <div class="crypto-symbol">BTC</div>
+                    </div>
+                    <span class="recommendation-badge low-risk">BAJO RIESGO</span>
+                </div>
+                
+                <div class="price-display" id="btc-price">Cargando...</div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Cambio 24h</div>
+                        <div class="stat-value" id="btc-change">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Volumen 24h</div>
+                        <div class="stat-value" id="btc-volume">-</div>
+                    </div>
+                </div>
+                
+                <div class="signal-box" id="btc-signal">
+                    <div class="signal-message">ANALIZANDO...</div>
+                    <div class="signal-details">Cargando datos de mercado</div>
+                </div>
+                
+                <div class="market-cap" id="btc-marketcap">Capitalización: -</div>
+            </div>
+            
+            <!-- Ethereum -->
+            <div class="card ethereum">
+                <div class="card-header">
+                    <div class="crypto-icon">Ξ</div>
+                    <div>
+                        <div class="crypto-name">Ethereum</div>
+                        <div class="crypto-symbol">ETH</div>
+                    </div>
+                    <span class="recommendation-badge low-risk">BAJO RIESGO</span>
+                </div>
+                
+                <div class="price-display" id="eth-price">Cargando...</div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Cambio 24h</div>
+                        <div class="stat-value" id="eth-change">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Volumen 24h</div>
+                        <div class="stat-value" id="eth-volume">-</div>
+                    </div>
+                </div>
+                
+                <div class="signal-box" id="eth-signal">
+                    <div class="signal-message">ANALIZANDO...</div>
+                    <div class="signal-details">Cargando datos de mercado</div>
+                </div>
+                
+                <div class="market-cap" id="eth-marketcap">Capitalización: -</div>
+            </div>
+            
+            <!-- XRP -->
+            <div class="card xrp">
+                <div class="card-header">
+                    <div class="crypto-icon">X</div>
+                    <div>
+                        <div class="crypto-name">XRP</div>
+                        <div class="crypto-symbol">XRP</div>
+                    </div>
+                    <span class="recommendation-badge medium-risk">MEDIO RIESGO</span>
+                </div>
+                
+                <div class="price-display" id="xrp-price">Cargando...</div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Cambio 24h</div>
+                        <div class="stat-value" id="xrp-change">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Volumen 24h</div>
+                        <div class="stat-value" id="xrp-volume">-</div>
+                    </div>
+                </div>
+                
+                <div class="signal-box" id="xrp-signal">
+                    <div class="signal-message">ANALIZANDO...</div>
+                    <div class="signal-details">Cargando datos de mercado</div>
+                </div>
+                
+                <div class="market-cap" id="xrp-marketcap">Capitalización: -</div>
+            </div>
+            
+            <!-- Cardano -->
+            <div class="card ada">
+                <div class="card-header">
+                    <div class="crypto-icon">A</div>
+                    <div>
+                        <div class="crypto-name">Cardano</div>
+                        <div class="crypto-symbol">ADA</div>
+                    </div>
+                    <span class="recommendation-badge medium-risk">MEDIO RIESGO</span>
+                </div>
+                
+                <div class="price-display" id="ada-price">Cargando...</div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Cambio 24h</div>
+                        <div class="stat-value" id="ada-change">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Volumen 24h</div>
+                        <div class="stat-value" id="ada-volume">-</div>
+                    </div>
+                </div>
+                
+                <div class="signal-box" id="ada-signal">
+                    <div class="signal-message">ANALIZANDO...</div>
+                    <div class="signal-details">Cargando datos de mercado</div>
+                </div>
+                
+                <div class="market-cap" id="ada-marketcap">Capitalización: -</div>
+            </div>
+            
+            <!-- Solana -->
+            <div class="card solana">
+                <div class="card-header">
+                    <div class="crypto-icon">S</div>
+                    <div>
+                        <div class="crypto-name">Solana</div>
+                        <div class="crypto-symbol">SOL</div>
+                    </div>
+                    <span class="recommendation-badge high-risk">ALTO RIESGO</span>
+                </div>
+                
+                <div class="price-display" id="sol-price">Cargando...</div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Cambio 24h</div>
+                        <div class="stat-value" id="sol-change">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Volumen 24h</div>
+                        <div class="stat-value" id="sol-volume">-</div>
+                    </div>
+                </div>
+                
+                <div class="signal-box" id="sol-signal">
+                    <div class="signal-message">ANALIZANDO...</div>
+                    <div class="signal-details">Cargando datos de mercado</div>
+                </div>
+                
+                <div class="market-cap" id="sol-marketcap">Capitalización: -</div>
+            </div>
+            
+            <!-- Avalanche -->
+            <div class="card avax">
+                <div class="card-header">
+                    <div class="crypto-icon">A</div>
+                    <div>
+                        <div class="crypto-name">Avalanche</div>
+                        <div class="crypto-symbol">AVAX</div>
+                    </div>
+                    <span class="recommendation-badge high-risk">ALTO RIESGO</span>
+                </div>
+                
+                <div class="price-display" id="avax-price">Cargando...</div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Cambio 24h</div>
+                        <div class="stat-value" id="avax-change">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Volumen 24h</div>
+                        <div class="stat-value" id="avax-volume">-</div>
+                    </div>
+                </div>
+                
+                <div class="signal-box" id="avax-signal">
+                    <div class="signal-message">ANALIZANDO...</div>
+                    <div class="signal-details">Cargando datos de mercado</div>
+                </div>
+                
+                <div class="market-cap" id="avax-marketcap">Capitalización: -</div>
+            </div>
+        </div>
+        
+        <div class="disclaimer">
+            <h3><i class="fas fa-exclamation-triangle"></i> ADVERTENCIA IMPORTANTE</h3>
+            <p>Este es un herramienta educativa. Las criptomonedas son activos de alto riesgo. 
+            Nunca invierta más de lo que está dispuesto a perder. Las señales son sugerencias 
+            basadas en análisis técnico simple y no constituyen asesoramiento financiero.</p>
+            <p><strong>Datos en tiempo real proporcionados por CoinGecko API</strong></p>
+        </div>
+        
+        <footer>
+            <p>Analizador Multi-Cripto v1.0 | Señales basadas en análisis de mercado en tiempo real</p>
+        </footer>
+    </div>
+
+    <script>
+        // Configuración de criptomonedas
+        const cryptocurrencies = [
+            { id: 'bitcoin', symbol: 'btc', name: 'Bitcoin', risk: 'low' },
+            { id: 'ethereum', symbol: 'eth', name: 'Ethereum', risk: 'low' },
+            { id: 'ripple', symbol: 'xrp', name: 'XRP', risk: 'medium' },
+            { id: 'cardano', symbol: 'ada', name: 'Cardano', risk: 'medium' },
+            { id: 'solana', symbol: 'sol', name: 'Solana', risk: 'high' },
+            { id: 'avalanche-2', symbol: 'avax', name: 'Avalanche', risk: 'high' }
+        ];
+
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setInterval(fetchAllPrices, 10000); // Actualizar cada 10 segundos
+        });
+
+        async function initializeApp() {
+            updateStatus('Conectando a CoinGecko API...');
+            await fetchAllPrices();
+            updateStatus('Datos en tiempo real activos');
+        }
+
+        async function fetchAllPrices() {
+            try {
+                const ids = cryptocurrencies.map(c => c.id).join(',');
+                const response = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`);
+                const data = await response.json();
+                
+                cryptocurrencies.forEach(crypto => {
+                    if (data[crypto.id]) {
+                        updateCryptoData(crypto.symbol, data[crypto.id]);
+                    }
+                });
+                
+                updateStatus('Datos actualizados correctamente');
+                document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                updateStatus('Error - Usando datos simulados');
+                useSimulatedData();
+            }
+        }
+
+        function updateCryptoData(symbol, data) {
+            const price = data.usd;
+            const change = data.usd_24h_change;
+            const volume = data.usd_24h_vol;
+            const marketCap = data.usd_market_cap;
+            
+            // Actualizar precio
+            const priceElement = document.getElementById(`${symbol}-price`);
+            priceElement.textContent = `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            priceElement.className = `price-display ${change >= 0 ? 'price-up' : 'price-down'}`;
+            
+            // Actualizar cambio 24h
+            const changeElement = document.getElementById(`${symbol}-change`);
+            changeElement.textContent = `${change >= 0 ? '+' : ''}${change?.toFixed(2) || '0.00'}%`;
+            changeElement.className = `stat-value ${change >= 0 ? 'price-up' : 'price-down'}`;
+            
+            // Actualizar volumen
+            const volumeElement = document.getElementById(`${symbol}-volume`);
+            if (volume) {
+                volumeElement.textContent = `$${(volume / 1000000).toFixed(1)}M`;
+            }
+            
+            // Actualizar market cap
+            const marketcapElement = document.getElementById(`${symbol}-marketcap`);
+            if (marketCap) {
+                marketcapElement.textContent = `Capitalización: $${(marketCap / 1000000000).toFixed(1)}B`;
+            }
+            
+            // Generar señal
+            generateSignal(symbol, price, change, volume);
+        }
+
+        function generateSignal(symbol, price, change, volume) {
+            const signalBox = document.getElementById(`${symbol}-signal`);
+            const crypto = cryptocurrencies.find(c => c.symbol === symbol);
+            
+            let signal, message, details;
+            
+            // Lógica de señales basada en el cambio 24h y volumen
+            if (change > 8) {
+                signal = 'sell';
+                message = '📈 CONSIDERAR TOMA DE GANANCIAS';
+                details = `Alza fuerte del ${change.toFixed(1)}% - Buen momento para vender parcialmente`;
+            } else if (change < -6) {
+                signal = 'buy';
+                message = '📉 OPORTUNIDAD DE COMPRA';
+                details = `Corrección del ${Math.abs(change).toFixed(1)}% - Posible rebote técnico`;
+            } else if (change > 3) {
+                signal = 'hold';
+                message = '🔍 MANTENER POSICIÓN';
+                details = `Tendencia alcista del ${change.toFixed(1)}% - Esperar mejores niveles`;
+            } else if (change < -3) {
+                signal = 'hold';
+                message = '⏳ ESPERAR MEJOR ENTRADA';
+                details = `Corrección del ${Math.abs(change).toFixed(1)}% - Puede bajar más`;
+            } else {
+                signal = 'hold';
+                message = '⚖️ MERCADO LATERAL';
+                details = `Movimiento lateral (${change >= 0 ? '+' : ''}${change.toFixed(1)}%) - Esperar señal clara`;
+            }
+            
+            // Aplicar estilos según la señal
+            signalBox.className = `signal-box ${signal}-signal`;
+            signalBox.innerHTML = `
+                <div class="signal-message">${message}</div>
+                <div class="signal-details">${details}</div>
+            `;
+        }
+
+        function useSimulatedData() {
+            cryptocurrencies.forEach(crypto => {
+                const change = (Math.random() - 0.5) * 20; // -10% a +10%
+                const basePrices = {
+                    btc: 45000 + Math.random() * 10000,
+                    eth: 2500 + Math.random() * 1000,
+                    xrp: 0.5 + Math.random() * 0.3,
+                    ada: 0.4 + Math.random() * 0.2,
+                    sol: 100 + Math.random() * 50,
+                    avax: 30 + Math.random() * 20
+                };
+                
+                const simulatedData = {
+                    usd: basePrices[crypto.symbol] * (1 + change / 100),
+                    usd_24h_change: change,
+                    usd_24h_vol: basePrices[crypto.symbol] * 1000000 * (1 + Math.random()),
+                    usd_market_cap: basePrices[crypto.symbol] * 1000000000 * (1 + Math.random())
+                };
+                
+                updateCryptoData(crypto.symbol, simulatedData);
+            });
+            
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString() + ' (simulado)';
+        }
+
+        function updateStatus(message) {
+            document.getElementById('connection-status').textContent = message;
+        }
+
+        // Simular operaciones de compra/venta
+        function simulateTrade(action, symbol) {
+            const crypto = cryptocurrencies.find(c => c.symbol === symbol);
+            const priceElement = document.getElementById(`${symbol}-price`);
+            const price = parseFloat(priceElement.textContent.replace('$', '').replace(',', ''));
+            
+            if (action === 'buy') {
+                alert(`✅ SIMULACIÓN: Compra de ${crypto.name} ejecutada\nPrecio: $${price.toFixed(2)}`);
+            } else {
+                alert(`💰 SIMULACIÓN: Venta de ${crypto.name} ejecutada\nPrecio: $${price.toFixed(2)}`);
+            }
+        }
+
+        // Agregar event listeners para los botones (simulados)
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('btn-buy')) {
+                const symbol = e.target.closest('.card').querySelector('.crypto-symbol').textContent.toLowerCase();
+                simulateTrade('buy', symbol);
+            } else if (e.target.classList.contains('btn-sell')) {
+                const symbol = e.target.closest('.card').querySelector('.crypto-symbol').textContent.toLowerCase();
+                simulateTrade('sell', symbol);
+            }
+        });
+    </script>
+</body>
+</html>
